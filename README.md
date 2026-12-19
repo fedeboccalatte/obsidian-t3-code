@@ -6,7 +6,7 @@ An independent port of the [T3 Code](https://t3.codes/) workflow for Obsidian De
 
 ## Why T3 Code?
 
-Credit goes to [the T3 Code team and contributors](https://github.com/pingdotgg/t3code) for the engine, agent integrations and thread workflow. The strength of T3 Code is continuity. Connect this port to the same engine you use on the desktop and you can return to a project, its conversations and its models. The port adds vault navigation, note citations and editor commands. Federico maintains it independently. It is not an official T3 Code or Obsidian release.
+Credit goes to [the T3 Code team and contributors](https://github.com/pingdotgg/t3code) for the engine, agent integrations and thread workflow. The strength of T3 Code is continuity. Connect this port to the same engine you use on the desktop and you can return to a project, its conversations and its models. The port adds vault navigation, note citations and editor commands. It is not an official T3 Code or Obsidian release.
 
 ## Install the preview
 
