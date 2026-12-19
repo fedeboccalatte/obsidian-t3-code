@@ -1,0 +1,12 @@
+{
+  "name": "obsidian-t3-code",
+  "version": "0.1.2",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node --check main.js && node --test"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

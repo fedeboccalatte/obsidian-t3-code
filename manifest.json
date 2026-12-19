@@ -1,0 +1,10 @@
+{
+  "id": "vault-threads",
+  "name": "Vault Threads for T3 Code",
+  "version": "0.1.2",
+  "minAppVersion": "1.11.4",
+  "description": "Chat with T3 Code, cite notes and selections, and review proposed edits in your vault.",
+  "author": "Federico",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/fedeboccalatte"
+}
