@@ -1,3 +1,7 @@
+function t3Label(english, italian) {
+  const language = nt.getLanguage?.() || document.documentElement.lang || "en";
+  return /^it(?:-|$)/i.test(language) ? italian : english;
+}
 function Hf(t) {
   let e = t.trim().replace(/^"([^"]*)"$/, "$1");
   return (
@@ -81,7 +85,7 @@ function t3Setup(container, plugin, refresh) {
     row
       .setDesc(t3DisplayPath(desktop))
       .addButton((b) =>
-        b.setButtonText("Apri").onClick(() => t3Launch(desktop)),
+        b.setButtonText(t3Label("Open", "Apri")).onClick(() => t3Launch(desktop)),
       );
   else if (
     remote ||
@@ -89,14 +93,14 @@ function t3Setup(container, plugin, refresh) {
     plugin.rpc.getConnectionState().state === "connected"
   )
     row.setDesc(
-      "Desktop non individuato. Puoi usare la CLI o un server già configurato.",
+      t3Label("Desktop not found. Use the CLI or a configured server.", "Desktop non individuato. Puoi usare la CLI o un server già configurato."),
     );
   else
     row
-      .setDesc("Installa e avvia T3 Code, poi ripeti la ricerca.")
+      .setDesc(t3Label("Install and start T3 Code, then scan again.", "Installa e avvia T3 Code, poi ripeti la ricerca."))
       .addButton((b) =>
         b
-          .setButtonText("Scarica T3 Code")
+          .setButtonText(t3Label("Download T3 Code", "Scarica T3 Code"))
           .setCta()
           .onClick(() =>
             window.open(
@@ -106,10 +110,10 @@ function t3Setup(container, plugin, refresh) {
             ),
           ),
       );
-  row.addButton((b) => b.setButtonText("Cerca di nuovo").onClick(refresh));
+  row.addButton((b) => b.setButtonText(t3Label("Scan again", "Cerca di nuovo")).onClick(refresh));
   if (!remote && !cli)
     container.createEl("p", {
-      text: "Per l'accesso automatico abilita il comando t3 in T3 Code Desktop oppure indica il percorso della CLI qui sotto.",
+      text: t3Label("Enable the t3 command in T3 Code Desktop or enter the CLI path below.", "Per l'accesso automatico abilita il comando t3 in T3 Code Desktop oppure indica il percorso della CLI qui sotto."),
     });
 }
 function t3SecretId(settings) {

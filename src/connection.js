@@ -1270,11 +1270,62 @@ var Vf = class {
     }
   }
 };
+// Join T3's per-thread records with shell rows. Idle children may be omitted
+// from shell snapshots, and provider-native tasks may have no child thread.
+function agentRows(parentId, shells, projection) {
+  if (!parentId) return [];
+  const rows = new Map();
+  for (const child of shells) {
+    if ((child.lineage?.parentThreadId ?? child.parentThreadId) !== parentId ||
+        child.lineage?.sideChat || child.archivedAt) continue;
+    rows.set(child.id, child);
+  }
+  if (projection?.thread?.id === parentId) {
+    for (const task of projection.subagents ?? []) {
+      if (!task.id || (task.threadId && task.threadId !== parentId)) continue;
+      const id = task.childThreadId || "task:" + task.id;
+      const child = rows.get(id);
+      if (child?.task && Date.parse(child.task.updatedAt) > Date.parse(task.updatedAt)) continue;
+      rows.set(id, {
+        ...child, id, task,
+        title: task.title || child?.title || task.prompt?.trim().split("\n")[0]?.slice(0,120),
+        modelSelection: {model:task.executedModel || task.modelSelection?.model || task.model || child?.modelSelection?.model},
+        providerInstanceId: task.providerInstanceId || child?.providerInstanceId,
+        transcriptOnly: !task.childThreadId || !!task.remoteChild,
+      });
+    }
+  }
+  return [...rows.values()];
+}
+function agentState(row) {
+  if (!row) return "idle";
+  const status = row.task?.status || row.activityRunStatus || row.latestRunStatus || row.status;
+  if (status === "failed" || (!row.task && row.lastError)) return "error";
+  if (row.task?.parked || status === "waiting" || row.pendingRuntimeRequest) return "waiting";
+  if (["completed","cancelled","interrupted","pending"].includes(status)) return status;
+  return status === "running" || status === "preparing" || status === "starting" ||
+    (!row.task && row.activeRunId) ? "running" : "idle";
+}
+function agentMessages(task) {
+  return [
+    {id:"prompt",role:"user",text:task.prompt,createdAt:task.startedAt},
+    {id:"result",role:"assistant",text:task.result || task.progress,createdAt:task.completedAt || task.updatedAt},
+  ].filter(message => message.text);
+}
+
 function jf(t, e) {
   if (e.kind === "snapshot") return e.projection;
   if (!t || e.kind !== "event") return t;
   let { type: n, payload: r } = e.event,
     o = r;
+  if (n === "subagent.updated" && typeof o?.id === "string") {
+    if (o.threadId && o.threadId !== t.thread.id) return t;
+    const subagents = [...(t.subagents ?? [])];
+    const index = subagents.findIndex(task => task.id === o.id);
+    if (index < 0) subagents.push(o);
+    else subagents[index] = o;
+    return { ...t, subagents };
+  }
   if (n === "message.updated" && o && typeof o.id == "string") {
     let a = o,
       i = t.messages.findIndex((l) => l.id === a.id),

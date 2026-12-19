@@ -23,7 +23,7 @@ test("annotated PNGs", () => {
   const images = [
     ...fs.readFileSync("README.md", "utf8").matchAll(/!\[.+?\]\((.+?\.png)\)/g),
   ];
-  assert.equal(images.length, 3);
+  assert.equal(images.length, 5);
   for (const [, file] of images)
     assert.equal(fs.readFileSync(file).subarray(1, 4).toString(), "PNG");
 });

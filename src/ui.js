@@ -1347,7 +1347,7 @@ var nd = {
                       },
                       children: [
                         (0, L.jsx)(hr, { size: 14, strokeWidth: 1.75 }),
-                        (0, L.jsx)("span", { children: "Cita nota attiva" }),
+                        (0, L.jsx)("span", { children: t3Label("Cite active note", "Cita nota attiva") }),
                         (0, L.jsx)("span", {
                           className: "t3-popover-hint",
                           children: x,
@@ -1363,7 +1363,7 @@ var nd = {
                   },
                   children: [
                     (0, L.jsx)(mr, { size: 14, strokeWidth: 1.75 }),
-                    (0, L.jsx)("span", { children: "Cita selezione corrente" }),
+                    (0, L.jsx)("span", { children: t3Label("Cite current selection", "Cita selezione corrente") }),
                   ],
                 }),
               ],
@@ -1937,7 +1937,7 @@ var nd = {
                     (0, L.jsx)("button", {
                       type: "button",
                       className: `t3-composer-icon-pill ${he ? "is-open" : ""}`,
-                      "aria-label": "Allega file o cartelle",
+                      "aria-label": t3Label("Attach files or folders", "Allega file o cartelle"),
                       "aria-haspopup": "menu",
                       "aria-expanded": he,
                       onClick: () => {
@@ -1956,7 +1956,7 @@ var nd = {
                         type: "button",
                         className: "t3-composer-icon-pill",
                         disabled: !x,
-                        "aria-label": S ? "Cita selezione" : "Cita file attivo",
+                        "aria-label": S ? t3Label("Cite selection", "Cita selezione") : t3Label("Cite active file", "Cita file attivo"),
                         onMouseDown: (y) => y.preventDefault(),
                         onClick: (y) =>
                           A(y.currentTarget.getBoundingClientRect()),
@@ -2334,7 +2334,7 @@ var tt = se(ze()),
                               onClick: () => void a.openInObsidian(s.path),
                               children: [
                                 (0, tt.jsx)(Xr, { size: 11 }),
-                                (0, tt.jsx)("span", { children: "Apri" }),
+                                (0, tt.jsx)("span", { children: t3Label("Open", "Apri") }),
                               ],
                             }),
                           ],
@@ -3476,7 +3476,7 @@ function K5(t, e, n, r, o, a, i, s, l, u) {
         b = t.ownerDocument.createElement("p");
       f.addEventListener("toggle", async () => {
         if (!(!f.open || m || f.querySelector("iframe"))) {
-          ((m = !0), (b.textContent = "Caricamento\u2026"), f.append(b));
+          ((m = !0), (b.textContent = t3Label("Loading...", "Caricamento\u2026")), f.append(b));
           try {
             let g = Pc(d.split(/[?#]/, 1)[0]),
               v = await a.fetchChatMedia(i, g, s, 2097152);
@@ -3738,112 +3738,533 @@ var Cl = ({
   );
 };
 var qt = se(ze());
+function AgentDuration({row}) {
+  const start = Date.parse(row.task?.startedAt || row.activityRunStartedAt);
+  const end = Date.parse(row.task?.completedAt);
+  const live = agentState(row) === "running" && Number.isFinite(start) && !Number.isFinite(end);
+  const [now, setNow] = Il.useState(Date.now);
+  Il.useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [live]);
+  if (!Number.isFinite(start) || (!live && !Number.isFinite(end))) return null;
+  const seconds = Math.max(0, Math.floor(((live ? now : end) - start) / 1000));
+  return qt.jsx("span", {className:"t3-agent-duration", children: Math.floor(seconds/60) + ":" + String(seconds%60).padStart(2,"0")});
+}
 function BM({ threads: t, rpc: e, app: n, vaultBridge: r }) {
   let [o, a] = (0, Il.useState)(null),
     [i, s] = (0, Il.useState)(null),
-    [l, u] = (0, Il.useState)(null);
-  return (
+    [l, u] = (0, Il.useState)(null),
+    [c, d] = (0, Il.useState)(!1),
+    [f, p] = (0, Il.useState)(0),
+    h = (0, Il.useId)(),
+    m = (0, Il.useRef)(null),
+    b = (0, Il.useRef)(null),
+    g = (0, Il.useRef)(null),
+    v = (0, Il.useRef)(new Map()),
+    x = (0, Il.useRef)(!0),
+    S = (0, Il.useRef)(null),
+    I = (0, Il.useMemo)(() => {
+      let O = (R) => (({running:0,waiting:1,pending:1,error:2}[agentState(R)] ?? 3));
+      return [...t].sort((R, D) => O(R) - O(D));
+    }, [t]),
+    k = (0, Il.useMemo)(() => {
+      let O = 0,
+        R = 0;
+      for (let D of t)
+        agentState(D) === "running" ? (O += 1) : agentState(D) === "error" && (R += 1);
+      return { running: O, errors: R, total: t.length };
+    }, [t]),
+    w = o ? t.find((O) => O.id === o) || null : null,
+    C = i?.thread || null,
+    detailState = agentState(w?.task ? w : C || w),
+    y = detailState === "running",
+    N = C?.lastError || w?.lastError || null,
+    P = w?.modelSelection?.model || w?.providerInstanceId || "",
+    A = agentState,
+    T = (state) => ({
+      running:t3Label("Running", "In esecuzione"), error:t3Label("Failed", "Errore"), idle:t3Label("Idle", "Inattivo"), pending:t3Label("Queued", "In coda"),
+      waiting:t3Label("Waiting", "In attesa"), completed:t3Label("Completed", "Completato"), cancelled:t3Label("Cancelled", "Annullato"), interrupted:t3Label("Interrupted", "Interrotto")
+    }[state]),
+    M = (O) =>
+      O === "running"
+        ? (0, qt.jsx)($n, {
+            size: 13,
+            strokeWidth: 1.9,
+            className: "t3-subagents-spin",
+            "aria-hidden": "true",
+          })
+        : O === "error"
+          ? (0, qt.jsx)(Qt, {
+              size: 13,
+              strokeWidth: 1.9,
+              "aria-hidden": "true",
+            })
+          : O !== "completed" ? (0, qt.jsx)("span", { className:"t3-agent-dot", "aria-hidden":true }) : (0, qt.jsx)(wo, {
+              size: 13,
+              strokeWidth: 1.85,
+              "aria-hidden": "true",
+            }),
+    F = () => {
+      let O = o;
+      (a(null),
+        window.requestAnimationFrame(() => {
+          let R = O ? v.current.get(O) : null;
+          (R || m.current)?.focus();
+        }));
+    },
+    j = () => {
+      (a(null),
+        d(!1),
+        window.requestAnimationFrame(() => {
+          m.current?.focus();
+        }));
+    };
+  if (
+    ((0, Il.useEffect)(() => {
+      o && !t.some((O) => O.id === o) && a(null);
+    }, [t, o]),
     (0, Il.useEffect)(() => {
-      if ((s(null), u(null), !!o))
+      if ((s(null), u(null), (x.current = !0), o && c && w && !w.transcriptOnly))
         return e.subscribeThread(
           o,
-          (c) => {
-            s((d) => jf(d, c));
+          (O) => {
+            s((R) => jf(R, O));
           },
-          (c) => u(String(c)),
+          (O) => u(String(O)),
         );
-    }, [e, o]),
-    t.length
-      ? (0, qt.jsxs)("details", {
-          className: "t3-subagents-panel",
-          children: [
-            (0, qt.jsxs)("summary", {
-              children: ["Subagenti \xB7 ", t.length],
-            }),
-            (0, qt.jsx)("div", {
-              className: "t3-subagents-list",
-              children: t.map((c) =>
-                (0, qt.jsxs)(
-                  "button",
-                  {
-                    type: "button",
-                    "aria-expanded": o === c.id,
-                    onClick: () => a(o === c.id ? null : c.id),
+    }, [e, o, f, c, w?.transcriptOnly]),
+    (0, Il.useEffect)(() => {
+      if (!o || !c) return;
+      let O = g.current;
+      O && x.current && (O.scrollTop = O.scrollHeight);
+    }, [o, c, i?.messages?.length, i?.updatedAt]),
+    (0, Il.useEffect)(() => {
+      o && c && window.requestAnimationFrame(() => S.current?.focus());
+    }, [o, c]),
+    !t.length)
+  )
+    return null;
+  let L = i?.messages?.length ? i.messages : w?.task ? agentMessages(w.task) : [],
+    z = (O) => {
+      if (O.key === "Escape") {
+        (O.preventDefault(), O.stopPropagation(), o ? F() : j());
+        return;
+      }
+      if (
+        !o &&
+        c &&
+        (O.key === "ArrowDown" ||
+          O.key === "ArrowUp" ||
+          O.key === "Home" ||
+          O.key === "End")
+      ) {
+        let R = Array.from(
+          b.current?.querySelectorAll(".t3-subagent-row") || [],
+        );
+        if (!R.length) return;
+        let D = R.indexOf(document.activeElement);
+        if (D < 0 && O.key !== "ArrowDown" && O.key !== "Home") return;
+        (O.preventDefault(),
+          O.key === "Home"
+            ? R[0].focus()
+            : O.key === "End"
+              ? R[R.length - 1].focus()
+              : O.key === "ArrowDown"
+                ? R[(D + 1) % R.length].focus()
+                : R[(D - 1 + R.length) % R.length].focus());
+      }
+    };
+  return (0, qt.jsxs)("section", {
+    className: `t3-subagents-panel ${c ? "is-open" : ""} ${o ? "is-detail" : ""}`,
+    "aria-label": t3Label("Subagents", "Subagenti"),
+    onKeyDown: z,
+    children: [
+      (0, qt.jsxs)("button", {
+        ref: m,
+        type: "button",
+        className: "t3-subagents-toggle",
+        "aria-expanded": c,
+        "aria-controls": h,
+        onClick: () => d((O) => !O),
+        children: [
+          (0, qt.jsx)("span", {
+            className: "t3-subagents-toggle-icon",
+            "aria-hidden": "true",
+            children: (0, qt.jsx)(Xc, { size: 13, strokeWidth: 1.8 }),
+          }),
+          (0, qt.jsx)("span", {
+            className: "t3-subagents-toggle-title",
+            children: t3Label("Subagents", "Subagenti"),
+          }),
+          (0, qt.jsx)("span", {
+            className: "t3-subagents-count",
+            "aria-label": `${k.total} ${t3Label("subagents","subagenti")}`,
+            children: k.total,
+          }),
+          (0, qt.jsxs)("span", {
+            className: "t3-subagents-status-summary",
+            children: [
+              k.running > 0 &&
+                (0, qt.jsxs)("span", {
+                  className: "t3-subagents-chip is-running",
+                  "aria-label": `${k.running} ${T("running")}`,
+                  children: [
+                    (0, qt.jsx)($n, {
+                      size: 11,
+                      strokeWidth: 2,
+                      className: "t3-subagents-spin",
+                      "aria-hidden": "true",
+                    }),
+                    (0, qt.jsxs)("span", {
+                      className: "t3-subagents-chip-num",
+                      children: [k.running],
+                    }),
+                    (0, qt.jsx)("span", {
+                      className: "t3-subagents-chip-label",
+                      children: k.running === 1 ? t3Label("running", "attivo") : t3Label("running", "attivi"),
+                    }),
+                  ],
+                }),
+              k.errors > 0 &&
+                (0, qt.jsxs)("span", {
+                  className: "t3-subagents-chip is-error",
+                  "aria-label": `${k.errors} ${T("error")}`,
+                  children: [
+                    (0, qt.jsx)(Qt, {
+                      size: 11,
+                      strokeWidth: 2,
+                      "aria-hidden": "true",
+                    }),
+                    (0, qt.jsxs)("span", {
+                      className: "t3-subagents-chip-num",
+                      children: [k.errors],
+                    }),
+                    (0, qt.jsx)("span", {
+                      className: "t3-subagents-chip-label",
+                      children: k.errors === 1 ? t3Label("error", "errore") : t3Label("errors", "errori"),
+                    }),
+                  ],
+                }),
+            ],
+          }),
+          (0, qt.jsx)("span", {
+            className: "t3-subagents-chevron",
+            "aria-hidden": "true",
+            children: c
+              ? (0, qt.jsx)(wn, { size: 13, strokeWidth: 1.8 })
+              : (0, qt.jsx)(Cn, { size: 13, strokeWidth: 1.8 }),
+          }),
+        ],
+      }),
+      c &&
+        (0, qt.jsx)("div", {
+          id: h,
+          className: "t3-subagents-body",
+          children: o
+            ? (0, qt.jsxs)("div", {
+                className: "t3-subagent-detail",
+                role: "region",
+                "aria-label": `${t3Label("Conversation","Conversazione subagente")}: ${w?.title || t3Label("Subagent", "Subagente")}`,
+                children: [
+                  (0, qt.jsxs)("div", {
+                    className: "t3-subagent-detail-header",
                     children: [
-                      (0, qt.jsx)("strong", {
-                        children: c.title || "Subagente",
+                      (0, qt.jsx)("button", {
+                        ref: S,
+                        type: "button",
+                        className: "t3-subagent-icon-btn",
+                        "aria-label": t3Label("Back to subagents", "Torna all'elenco subagenti"),
+                        title: t3Label("Back to list (Esc)", "Torna all'elenco (Esc)"),
+                        onClick: F,
+                        children: (0, qt.jsx)(ui, {
+                          size: 13,
+                          strokeWidth: 1.9,
+                        }),
                       }),
-                      (0, qt.jsxs)("span", {
+                      (0, qt.jsx)("span", {
+                        className: `t3-subagent-status-icon is-${detailState}`,
+                        children: M(detailState),
+                      }),
+                      (0, qt.jsxs)("div", {
+                        className: "t3-subagent-detail-heading",
                         children: [
-                          c.activeRunId
-                            ? "In esecuzione"
-                            : c.lastError
-                              ? "Errore"
-                              : "Inattivo",
-                          " \xB7 ",
-                          c.modelSelection?.model || c.providerInstanceId,
+                          (0, qt.jsx)("strong", {
+                            className: "t3-subagent-detail-title",
+                            children: w?.title || t3Label("Subagent", "Subagente"),
+                          }),
+                          (0, qt.jsxs)("span", {
+                            className: "t3-subagent-detail-meta",
+                            children: [
+                              T(detailState),
+                              P ? ` \xB7 ${P}` : "",
+                            ],
+                          }),
                         ],
                       }),
+                      (0, qt.jsx)("button", {
+                        type: "button",
+                        className: "t3-subagent-icon-btn",
+                        "aria-label": t3Label("Close conversation", "Chiudi conversazione"),
+                        title: t3Label("Close subagent panel", "Chiudi pannello subagenti"),
+                        onClick: j,
+                        children: (0, qt.jsx)(Pt, {
+                          size: 13,
+                          strokeWidth: 1.9,
+                        }),
+                      }),
                     ],
-                  },
-                  c.id,
-                ),
-              ),
-            }),
-            o &&
-              (0, qt.jsxs)("section", {
-                "aria-label": "Conversazione subagente",
-                className: "t3-subagent-conversation",
-                children: [
-                  (0, qt.jsx)("button", {
-                    type: "button",
-                    onClick: () => a(null),
-                    children: "Chiudi conversazione",
                   }),
-                  l
-                    ? (0, qt.jsx)("p", { role: "alert", children: l })
-                    : i
-                      ? (0, qt.jsxs)(qt.Fragment, {
+                  (0, qt.jsx)("div", {
+                    ref: g,
+                    className: "t3-subagent-conversation",
+                    role: "log",
+                    "aria-live": "polite",
+                    "aria-relevant": "additions text",
+                    onScroll: (O) => {
+                      let R = O.currentTarget;
+                      x.current =
+                        R.scrollHeight - R.scrollTop - R.clientHeight < 48;
+                    },
+                    children: l
+                      ? (0, qt.jsxs)("div", {
+                          className: "t3-subagent-state is-error",
+                          role: "alert",
                           children: [
-                            i.messages.map((c) =>
-                              (0, qt.jsxs)(
-                                "div",
-                                {
-                                  children: [
-                                    (0, qt.jsx)("small", {
-                                      children:
-                                        c.role === "user"
-                                          ? "Istruzione"
-                                          : "Subagente",
-                                    }),
-                                    (0, qt.jsx)(Cl, {
-                                      app: n,
-                                      rpc: e,
-                                      threadId: o,
-                                      vaultBridge: r,
-                                      markdown: c.text || "",
-                                    }),
-                                  ],
-                                },
-                                c.id,
-                              ),
-                            ),
-                            !i.messages.length &&
-                              (0, qt.jsx)("p", {
-                                children: "Nessun messaggio disponibile.",
-                              }),
+                            (0, qt.jsx)(Qt, {
+                              size: 14,
+                              strokeWidth: 1.85,
+                              "aria-hidden": "true",
+                            }),
+                            (0, qt.jsxs)("div", {
+                              className: "t3-subagent-state-copy",
+                              children: [
+                                (0, qt.jsx)("strong", {
+                                  children: t3Label("Could not load conversation", "Errore nel caricamento"),
+                                }),
+                                (0, qt.jsx)("span", { children: l }),
+                              ],
+                            }),
+                            (0, qt.jsxs)("button", {
+                              type: "button",
+                              className: "t3-subagent-retry-btn",
+                              onClick: () => p((O) => O + 1),
+                              children: [
+                                (0, qt.jsx)(In, {
+                                  size: 12,
+                                  strokeWidth: 1.9,
+                                  "aria-hidden": "true",
+                                }),
+                                t3Label("Retry", "Riprova"),
+                              ],
+                            }),
                           ],
                         })
-                      : (0, qt.jsx)("p", {
-                          role: "status",
-                          children: "Caricamento\u2026",
-                        }),
+                      : i || w?.transcriptOnly
+                        ? (0, qt.jsxs)(qt.Fragment, {
+                            children: [
+                              L.map((O, R) => {
+                                let D = O.role === "user",
+                                  W =
+                                    O.role === "system"
+                                      ? t3Label("System", "Sistema")
+                                      : D
+                                        ? t3Label("Task", "Istruzione")
+                                        : t3Label("Subagent", "Subagente"),
+                                  G =
+                                    !D &&
+                                    y &&
+                                    R === L.length - 1,
+                                  B = $M(O.createdAt || O.updatedAt);
+                                return (0, qt.jsxs)(
+                                  "article",
+                                  {
+                                    className: `t3-subagent-msg is-${D ? "user" : O.role === "system" ? "system" : "assistant"}`,
+                                    children: [
+                                      (0, qt.jsxs)("header", {
+                                        className: "t3-subagent-msg-header",
+                                        children: [
+                                          (0, qt.jsxs)("span", {
+                                            className: "t3-subagent-msg-role",
+                                            children: [
+                                              D
+                                                ? (0, qt.jsx)(va, {
+                                                    size: 11,
+                                                    strokeWidth: 1.9,
+                                                    "aria-hidden": "true",
+                                                  })
+                                                : (0, qt.jsx)(er, {
+                                                    size: 11,
+                                                    strokeWidth: 1.9,
+                                                    "aria-hidden": "true",
+                                                  }),
+                                              W,
+                                            ],
+                                          }),
+                                          B &&
+                                            (0, qt.jsx)("time", {
+                                              className: "t3-subagent-msg-time",
+                                              children: B,
+                                            }),
+                                        ],
+                                      }),
+                                      (0, qt.jsx)("div", {
+                                        className: "t3-subagent-msg-body",
+                                        children: (0, qt.jsx)(Cl, {
+                                          app: n,
+                                          rpc: e,
+                                          threadId: o,
+                                          vaultBridge: r,
+                                          markdown: O.text || "",
+                                          streaming: G,
+                                        }),
+                                      }),
+                                    ],
+                                  },
+                                  O.id,
+                                );
+                              }),
+                              !L.length &&
+                                (0, qt.jsxs)("div", {
+                                  className: "t3-subagent-state is-empty",
+                                  role: "status",
+                                  children: [
+                                    y
+                                      ? (0, qt.jsx)($n, {
+                                          size: 14,
+                                          strokeWidth: 1.85,
+                                          className: "t3-subagents-spin",
+                                          "aria-hidden": "true",
+                                        })
+                                      : (0, qt.jsx)(_s, {
+                                          size: 14,
+                                          strokeWidth: 1.8,
+                                          "aria-hidden": "true",
+                                        }),
+                                    (0, qt.jsx)("span", {
+                                      children: y
+                                        ? t3Label("Waiting for the first message...", "In attesa del primo messaggio\u2026")
+                                        : t3Label("No messages yet.", "Nessun messaggio disponibile."),
+                                    }),
+                                  ],
+                                }),
+                              N &&
+                                (0, qt.jsxs)("div", {
+                                  className: "t3-subagent-inline-error",
+                                  role: "alert",
+                                  children: [
+                                    (0, qt.jsx)(Qt, {
+                                      size: 12,
+                                      strokeWidth: 1.9,
+                                      "aria-hidden": "true",
+                                    }),
+                                    (0, qt.jsx)("span", {
+                                      children: String(N),
+                                    }),
+                                  ],
+                                }),
+                            ],
+                          })
+                        : (0, qt.jsxs)("div", {
+                            className: "t3-subagent-state is-loading",
+                            role: "status",
+                            children: [
+                              (0, qt.jsx)($n, {
+                                size: 14,
+                                strokeWidth: 1.9,
+                                className: "t3-subagents-spin",
+                                "aria-hidden": "true",
+                              }),
+                              (0, qt.jsx)("span", {
+                                children: t3Label("Loading...", "Caricamento\u2026"),
+                              }),
+                            ],
+                          }),
+                  }),
                 ],
+              })
+            : (0, qt.jsx)("div", {
+                ref: b,
+                className: "t3-subagents-list",
+                role: "list",
+                children: I.map((O) => {
+                  let R = A(O),
+                    D = O.title || t3Label("Subagent", "Subagente"),
+                    W = O.modelSelection?.model || O.providerInstanceId || "",
+                    G = `${D} — ${T(R)}${W ? `, ${W}` : ""}`;
+                  return (0, qt.jsx)(
+                    "div",
+                    {
+                      role: "listitem",
+                      className: "t3-subagent-row-wrap",
+                      children: (0, qt.jsxs)("button", {
+                        ref: (B) => {
+                          B
+                            ? v.current.set(O.id, B)
+                            : v.current.delete(O.id);
+                        },
+                        type: "button",
+                        className: `t3-subagent-row is-${R}`,
+                        "aria-label": G,
+                        onClick: () => a(O.id),
+                        children: [
+                          (0, qt.jsx)("span", {
+                            className: `t3-subagent-status-icon is-${R}`,
+                            children: M(R),
+                          }),
+                          (0, qt.jsxs)("span", {
+                            className: "t3-subagent-row-main",
+                            children: [
+                              (0, qt.jsx)("span", {
+                                className: "t3-subagent-row-title",
+                                title: D,
+                                children: D,
+                              }),
+                              (0, qt.jsxs)("span", {
+                                className: "t3-subagent-row-meta",
+                                children: [
+                                  (0, qt.jsx)("span", {
+                                    className: `t3-subagent-row-state is-${R}`,
+                                    children: T(R),
+                                  }),
+                                  W &&
+                                    (0, qt.jsxs)(qt.Fragment, {
+                                      children: [
+                                        (0, qt.jsx)("span", {
+                                          className: "t3-subagent-sep",
+                                          "aria-hidden": "true",
+                                          children: "\xB7",
+                                        }),
+                                        (0, qt.jsx)("span", {
+                                          className: "t3-subagent-row-model",
+                                          children: W,
+                                        }),
+                                      ],
+                                    }),
+                                ],
+                              }),
+                            ],
+                          }),
+                          qt.jsx(AgentDuration, {row: O}),
+                          (0, qt.jsx)("span", {
+                            className: "t3-subagent-row-chevron",
+                            "aria-hidden": "true",
+                            children: (0, qt.jsx)(Cn, {
+                              size: 13,
+                              strokeWidth: 1.8,
+                            }),
+                          }),
+                        ],
+                      }),
+                    },
+                    O.id,
+                  );
+                }),
               }),
-          ],
-        })
-      : null
-  );
+        }),
+    ],
+  });
 }
 var El = se(vt());
 var Ll = se(ze());
@@ -3893,7 +4314,7 @@ function zM({ asset: t, rpc: e }) {
         (0, Ll.jsx)("button", {
           type: "button",
           onClick: () => s((f) => f + 1),
-          children: "Riprova",
+          children: t3Label("Retry", "Riprova"),
         }),
       ],
     });
@@ -4292,7 +4713,7 @@ function eH({ item: t, vaultBridge: e }) {
               onClick: () => void e.openInObsidian(t.fileName),
               children: [
                 (0, E.jsx)(Xr, { size: 11, strokeWidth: 1.75 }),
-                (0, E.jsx)("span", { children: "Apri" }),
+                (0, E.jsx)("span", { children: t3Label("Open", "Apri") }),
               ],
             }),
           ],
@@ -4884,7 +5305,7 @@ var WM = ({
                       ? (0, E.jsx)(mr, { size: 12, strokeWidth: 1.75 })
                       : (0, E.jsx)(hr, { size: 12, strokeWidth: 1.75 }),
                     (0, E.jsx)("span", {
-                      children: d ? "Cita selezione" : `Cita [[${u}]]`,
+                      children: d ? t3Label("Cite selection", "Cita selezione") : `${t3Label("Cite","Cita")} [[${u}]]`,
                     }),
                   ],
                 }),
@@ -6096,7 +6517,7 @@ var jM = ({
                         className: "t3-icon-btn t3-sidebar-trigger",
                         "aria-label": uo
                           ? "Nascondi sidebar"
-                          : "Mostra sidebar",
+                          : t3Label("Show sidebar", "Mostra sidebar"),
                         "aria-pressed": uo,
                         onClick: qo,
                         children: (0, H.jsx)(ba, {
@@ -6395,8 +6816,8 @@ var jM = ({
                     (0, H.jsx)("button", {
                       type: "button",
                       className: "t3-icon-btn",
-                      title: "Scarta bozza",
-                      "aria-label": "Scarta bozza",
+                      title: t3Label("Discard draft", "Scarta bozza"),
+                      "aria-label": t3Label("Discard draft", "Scarta bozza"),
                       disabled: !!I,
                       onClick: () => void fd(),
                       children: (0, H.jsx)(Pt, { size: 14 }),
@@ -6474,7 +6895,7 @@ var jM = ({
                     type: "button",
                     onClick: () =>
                       void e.connect().catch((C) => new Ge.Notice(String(C))),
-                    children: "Riprova",
+                    children: t3Label("Retry", "Riprova"),
                   }),
                 ],
               })
@@ -6586,10 +7007,7 @@ var jM = ({
                       app: t,
                       rpc: e,
                       vaultBridge: n,
-                      threads: zr.filter(
-                        (C) =>
-                          (C.lineage?.parentThreadId || C.parentThreadId) === _,
-                      ),
+                      threads: agentRows(_, zr, ee),
                     },
                     _,
                   ),
@@ -6860,13 +7278,13 @@ var id = "t3-code-obsidian-view",
         i = this.plugin.rpc.getConnectionState(),
         s = n.createDiv({ cls: "setting-item-description" });
       (s.setText(
-        `Stato engine: ${i.state}${i.endpoint ? ` (${i.endpoint.httpBaseUrl})` : ""}${o ? ` \xB7 CLI: ${t3DisplayPath(o)}` : " \xB7 CLI non trovata"}${a ? ` \xB7 Server v${a.serverVersion || "?"}` : ""}`,
+        `${t3Label("Engine","Stato engine")}: ${i.state}${i.endpoint ? ` (${i.endpoint.httpBaseUrl})` : ""}${o ? ` \xB7 CLI: ${t3DisplayPath(o)}` : t3Label(" - CLI not found"," - CLI non trovata")}${a ? ` \xB7 Server v${a.serverVersion || "?"}` : ""}`,
       ),
         (s.style.marginBottom = "16px"),
         new nt.Setting(n)
-          .setName("Attendi avvio engine condiviso")
+          .setName(t3Label("Wait for the shared engine", "Attendi avvio engine condiviso"))
           .setDesc(
-            "Attende fino a 15 secondi il server avviato da T3 Code Desktop o dal servizio. Non avvia server concorrenti.",
+            t3Label("Wait for T3 Code Desktop or its background service to start the engine.", "Attende fino a 15 secondi il server avviato da T3 Code Desktop o dal servizio. Non avvia server concorrenti."),
           )
           .addToggle((l) =>
             l
@@ -6876,9 +7294,9 @@ var id = "t3-code-obsidian-view",
               }),
           ),
         new nt.Setting(n)
-          .setName("Collega automaticamente questo Vault")
+          .setName(t3Label("Link this vault automatically", "Collega automaticamente questo Vault"))
           .setDesc(
-            "Registra automaticamente la cartella del Vault corrente come progetto in T3 Code se assente.",
+            t3Label("Register this vault as a T3 project if it is missing.", "Registra automaticamente la cartella del Vault corrente come progetto in T3 Code se assente."),
           )
           .addToggle((l) =>
             l
@@ -6890,12 +7308,12 @@ var id = "t3-code-obsidian-view",
               }),
           ),
         new nt.Setting(n)
-          .setName("Modalit\xE0 permessi predefinita")
-          .setDesc("Permessi iniziali per i nuovi thread creati da Obsidian.")
+          .setName(t3Label("Default permissions", "Modalit\xE0 permessi predefinita"))
+          .setDesc(t3Label("Permissions for new threads started in Obsidian.", "Permessi iniziali per i nuovi thread creati da Obsidian."))
           .addDropdown((l) =>
             l
-              .addOption("approval-required", "Chiedi conferma")
-              .addOption("auto-accept-edits", "Auto-accetta modifiche")
+              .addOption("approval-required", t3Label("Ask before edits", "Chiedi conferma"))
+              .addOption("auto-accept-edits", t3Label("Auto-accept edits", "Auto-accetta modifiche"))
               .addOption("full-access", "Full access")
               .setValue(this.plugin.settings.defaultRuntimeMode)
               .onChange(async (u) => {
@@ -6903,7 +7321,7 @@ var id = "t3-code-obsidian-view",
               }),
           ),
         new nt.Setting(n)
-          .setName("Modalit\xE0 interazione predefinita")
+          .setName(t3Label("Default interaction mode", "Modalit\xE0 interazione predefinita"))
           .addDropdown((l) =>
             l
               .addOption("default", "Chat")
@@ -6914,9 +7332,9 @@ var id = "t3-code-obsidian-view",
               }),
           ),
         new nt.Setting(n)
-          .setName("URL server manuale (opzionale)")
+          .setName(t3Label("Server URL (optional)", "URL server manuale (opzionale)"))
           .setDesc(
-            "Lascia vuoto per auto-rilevamento locale (~/.t3/userdata/server-runtime.json). Utile per server remoti.",
+            t3Label("Leave blank to discover the local server automatically.", "Lascia vuoto per auto-rilevamento locale (~/.t3/userdata/server-runtime.json). Utile per server remoti."),
           )
           .addText((l) =>
             l
@@ -6927,15 +7345,15 @@ var id = "t3-code-obsidian-view",
               }),
           ),
         new nt.Setting(n)
-          .setName("Bearer token (auto-gestito in locale)")
+          .setName(t3Label("Bearer token", "Bearer token (auto-gestito in locale)"))
           .setDesc(
-            "In locale viene emesso automaticamente con `t3 auth session issue`. Inseriscilo solo per server remoti o reset. Viene salvato nell’archivio segreti di Obsidian, se disponibile.",
+            t3Label("Local tokens are issued automatically. Enter a token for remote access. Uses Obsidian SecretStorage when available.", "In locale viene emesso automaticamente con `t3 auth session issue`. Inseriscilo solo per server remoti o reset. Viene salvato nell’archivio segreti di Obsidian, se disponibile."),
           )
           .addText((l) => {
             l.inputEl.type = "password";
             l.inputEl.autocomplete = "off";
             l.setPlaceholder(
-              this.plugin.settings.bearerToken ? "Token presente" : "Auto",
+              this.plugin.settings.bearerToken ? t3Label("Token stored", "Token presente") : "Auto",
             );
             l.inputEl.addEventListener("change", async () => {
               const token = l.getValue().trim();
@@ -6946,13 +7364,13 @@ var id = "t3-code-obsidian-view",
             });
           })
           .addButton((b) =>
-            b.setButtonText("Rimuovi").onClick(async () => {
+            b.setButtonText(t3Label("Remove", "Rimuovi")).onClick(async () => {
               await this.plugin.updateSettings({ bearerToken: "" });
               this.display();
             }),
           ),
         new nt.Setting(n)
-          .setName("Directory T3 Home (opzionale)")
+          .setName(t3Label("T3 home folder (optional)", "Directory T3 Home (opzionale)"))
           .setDesc("Vuoto = ~/.t3 o $T3CODE_HOME.")
           .addText((l) =>
             l
@@ -6963,9 +7381,9 @@ var id = "t3-code-obsidian-view",
               }),
           ),
         new nt.Setting(n)
-          .setName("Percorso CLI `t3` (opzionale)")
+          .setName(t3Label("T3 CLI path (optional)", "Percorso CLI `t3` (opzionale)"))
           .setDesc(
-            "Lascia vuoto per cercare la CLI di T3 Code nelle cartelle di installazione e nel PATH.",
+            t3Label("Leave blank to search installation folders and PATH.", "Lascia vuoto per cercare la CLI di T3 Code nelle cartelle di installazione e nel PATH."),
           )
           .addText((l) =>
             l
@@ -6979,11 +7397,11 @@ var id = "t3-code-obsidian-view",
                 await this.plugin.updateSettings({ t3CliPath: u });
               }),
           ),
-        new nt.Setting(n).setName("Riconnetti all'engine T3").addButton((l) =>
-          l.setButtonText("Riconnetti").onClick(async () => {
+        new nt.Setting(n).setName(t3Label("Reconnect to T3 Code", "Riconnetti all'engine T3")).addButton((l) =>
+          l.setButtonText(t3Label("Reconnect", "Riconnetti")).onClick(async () => {
             try {
               (await this.plugin.rpc.connect(),
-                new nt.Notice("Connesso all'engine T3 Code"),
+                new nt.Notice(t3Label("Connected to T3 Code", "Connesso all'engine T3 Code")),
                 this.display());
             } catch (u) {
               new nt.Notice(
@@ -7014,7 +7432,7 @@ var id = "t3-code-obsidian-view",
         this.rpc.watchRuntime(fa(this.settings)),
         (0, nt.addIcon)(Zh, sH),
         this.registerView(id, (e) => new x0(e, this)),
-        this.addRibbonIcon(Zh, "Apri T3 Code", () => void this.activateView()),
+        this.addRibbonIcon(Zh, t3Label("Open T3 Code", "Apri T3 Code"), () => void this.activateView()),
         this.addSettingTab(new k0(this.app, this)),
         this.registerEvent(
           this.app.workspace.on("active-leaf-change", () => {
@@ -7025,18 +7443,18 @@ var id = "t3-code-obsidian-view",
         ),
         this.addCommand({
           id: "open-t3-code",
-          name: "Apri T3 Code",
+          name: t3Label("Open T3 Code", "Apri T3 Code"),
           callback: () => void this.activateView(),
         }),
         this.addCommand({
           id: "new-t3-thread",
-          name: "Nuovo thread T3 Code nel Vault",
+          name: t3Label("New T3 Code thread in vault", "Nuovo thread T3 Code nel Vault"),
           callback: () =>
             void this.dispatchExternalAction({ type: "new-thread" }),
         }),
         this.addCommand({
           id: "cite-active-note",
-          name: "Cita nota attiva in T3 Code",
+          name: t3Label("Cite active note in T3 Code", "Cita nota attiva in T3 Code"),
           callback: () => {
             let e = this.vaultBridge.captureActiveNoteCitation();
             if (!e) {
@@ -7048,7 +7466,7 @@ var id = "t3-code-obsidian-view",
         }),
         this.addCommand({
           id: "cite-selection",
-          name: "Cita testo selezionato in T3 Code",
+          name: t3Label("Cite selected text in T3 Code", "Cita testo selezionato in T3 Code"),
           editorCallback: () => {
             let e = this.vaultBridge.captureSelectionCitation();
             if (!e) {

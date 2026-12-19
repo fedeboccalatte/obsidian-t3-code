@@ -1,4 +1,4 @@
-﻿# Vault Threads for T3 Code
+# Vault Threads for T3 Code
 
 An independent port of the [T3 Code](https://t3.codes/) workflow for Obsidian Desktop. Keep a note open on the left and a conversation on the right. Cite a paragraph, ask for a change, then review the diff before you move on.
 
@@ -13,25 +13,37 @@ Credit goes to [the T3 Code team and contributors](https://github.com/pingdotgg/
 1. Install Obsidian Desktop 1.11.4 or newer and [T3 Code Desktop](https://t3.codes/download). Configure your provider in T3 and check that it works. Providers may require a subscription or usage fees.
 2. Get **main.js**, **manifest.json** and **styles.css** from the same [release](https://github.com/fedeboccalatte/obsidian-t3-code/releases) or [build them locally](docs/DEVELOPMENT.md).
 3. Put the three files directly inside **.obsidian/plugins/vault-threads/** in a trusted test vault. Disable the older t3-code prototype first. Both register the same view. Do not copy data.json.
-4. Restart Obsidian and enable **Vault Threads for T3 Code** under **Settings → Community plugins**. This preview is awaiting submission. The UI currently mixes Italian and English.
+4. Restart Obsidian and enable **Vault Threads for T3 Code** under **Settings → Community plugins**. This preview is awaiting submission.
 
 ## Connect a project
 
 ![Desktop detection, optional vault registration and supervised editing in Settings](docs/images/settings.png)
 
-1. Under plugin settings, use **Apri** to launch the detected app or **Cerca di nuovo** to scan again. If needed, use **Scarica T3 Code**. Leave the URL and token blank for normal local discovery. The screenshot uses a dedicated test server.
-2. Open **T3** in the ribbon. Select an existing project or use **Collega Vault** in the sidebar. Automatic registration is optional and off by default. Check the project name above the draft.
-3. Keep **Chiedi conferma** (Supervised) for new threads to request approval for edits. Existing threads retain their own permissions.
+1. Under plugin settings, use **Open** to launch the detected app or **Scan again** to scan again. If needed, use **Download T3 Code**. Leave the URL and token blank for normal local discovery. The screenshot uses a dedicated test server.
+2. Open **T3** in the ribbon. Select an existing project or link the vault from the sidebar. Automatic registration is optional and off by default. Check the project name above the draft.
+3. Keep **Ask before edits** (Supervised) for new threads to request approval for edits. Existing threads retain their own permissions.
 
 ## Ask about a note
 
 ![Review the citation in the draft, attach files if needed and send with the arrow](docs/images/citation.png)
 
-Click **Cita** to add the active note to your draft. To share a smaller excerpt, highlight text and run **Cita selezione in T3 Code** in the command palette. Review the citation chip and any attachments. For the sample field notes, try this prompt.
+Click **Cite** to add the active note to your draft. To share a smaller excerpt, highlight text and run **Cite selected text in T3 Code** in the command palette. Review the citation chip and any attachments. For the sample field notes, try this prompt.
 
 > Identify one variable missing from my observations. Suggest a sentence for the next visit and wait for approval before editing.
 
-Choose a model and press the up arrow. Inspect proposed edits in the thread diff. Run **Nuovo thread T3 Code nel Vault** to start a separate conversation.
+Choose a model and press the up arrow. Inspect proposed edits in the thread diff. Run **New T3 Code thread in vault** to start a separate conversation.
+
+## Follow parallel work
+
+When T3 delegates a task, expand **Subagents** above the conversation. The badge counts running agents. Each row shows the task, status, model and elapsed time when available. Completed work stays accessible after it leaves the active list.
+
+![Three example agents with running, waiting and completed states](docs/images/agents.png)
+
+Open a row to read its assignment and reply. The main conversation stays visible below. Use the arrow keys to navigate, Enter to open and Esc to go back. The viewer is read-only. When the provider supplies only a summary, the panel shows the available prompt and result instead of a transcript.
+
+![A completed task with its original instruction and response](docs/images/detail.png)
+
+The two subagent screenshots use sample events in a demo vault.
 
 ## Data and access
 
@@ -44,8 +56,8 @@ Local sign-in requests a 24-hour session through the CLI. Tokens use Obsidian Se
 | Symptom | Action |
 | --- | --- |
 | Desktop missing | Start T3 manually. A nonstandard install can still work with the CLI. |
-| CLI missing | Enable the t3 command in T3 Desktop. Set **Percorso CLI** if needed. Typical paths are ~/.t3/bin/t3 on macOS and %USERPROFILE%\.t3\bin\t3.cmd on Windows. |
-| Disconnected | Start the engine, check T3 home, clear obsolete URL overrides and select **Riconnetti**. |
+| CLI missing | Enable the t3 command in T3 Desktop. Set **T3 CLI path** if needed. Typical paths are ~/.t3/bin/t3 on macOS and %USERPROFILE%\.t3\bin\t3.cmd on Windows. |
+| Disconnected | Start the engine, check T3 home, clear obsolete URL overrides and select **Reconnect**. |
 | Missing project or model | Choose a project or link the vault. Check provider sign-in in T3 Code. |
 
 ## Updates
