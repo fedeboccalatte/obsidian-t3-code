@@ -260,6 +260,23 @@ async function hw() {
     return !1;
   }
 }
+// With its local environment off, an open desktop app is only a client of the service.
+async function t3DesktopHostsEngine(home) {
+  if (!(await hw())) return false;
+  try {
+    const file = si.join(home, "userdata", "desktop-settings.json");
+    return JSON.parse(Oc.readFileSync(file, "utf8")).localEnvironmentEnabled !== false;
+  } catch {
+    return true;
+  }
+}
+// Desktop 0.1.18 is the first version that opens while the service owns the T3 home.
+function t3OpensBesideService(output) {
+  const version = /(\d+)\.(\d+)\.(\d+)/.exec(output)?.slice(1).map(Number);
+  if (!version) return false;
+  const [major, minor, patch] = version;
+  return major > 0 || minor > 1 || (minor === 1 && patch >= 18);
+}
 var qf = class {
   lastServiceStartAt = 0;
   serviceStartInflight = null;
@@ -275,19 +292,30 @@ var qf = class {
     if (this.serviceStartInflight) return this.serviceStartInflight;
     let n = fa(e),
       r = ii(e, n);
-    if (!r)
-      throw new Error(
-        "CLI `t3` non trovata: impossibile avviare il servizio T3.",
-      );
     return (
       (this.serviceStartInflight = (async () => {
-        if (await hw()) {
+        if (await t3DesktopHostsEngine(n)) {
           if (await this.probeLiveRuntime(n)) return;
           throw new Error(
             "T3 Code Desktop \xE8 aperto: attendi che finisca l'avvio oppure chiudilo prima di avviare il servizio.",
           );
         }
         let o = (await pw()) === "installed" ? "restart" : "install";
+        if (!r)
+          throw new Error(
+            "CLI `t3` non trovata: impossibile avviare il servizio T3.",
+          );
+        if (
+          o === "install" &&
+          t3Desktop() &&
+          !t3OpensBesideService((await Nc(r, ["--version"], n, 1e4)).stdout)
+        )
+          throw new Error(
+            t3Label(
+              "Update T3 Code Desktop to 0.1.18 or newer first. Older versions cannot open while the service runs.",
+              "Aggiorna prima T3 Code Desktop alla 0.1.18 o successiva. Le versioni precedenti non si aprono mentre il servizio \xE8 attivo.",
+            ),
+          );
         this.lastServiceStartAt = Date.now();
         try {
           await Nc(r, ["service", o, "--base-dir", n], n, 6e4);
@@ -365,7 +393,7 @@ var qf = class {
     }
     let o = await this.probeLiveRuntime(n);
     if (o) return { httpBaseUrl: o.origin, serverVersion: o.serverVersion };
-    let [a, i] = await Promise.all([pw(), hw()]);
+    let [a, i] = await Promise.all([pw(), t3DesktopHostsEngine(n)]);
     if (i) {
       let s = await this.waitForRuntime(n, 15e3);
       if (s) return { httpBaseUrl: s.origin, serverVersion: s.serverVersion };

@@ -123,5 +123,51 @@ function harness(platform, home, files, env = {}) {
   assert.equal(plugin.settings.bearerToken, "temporary");
   await api.t3Load(plugin);
   assert.equal(plugin.settings.bearerToken, "");
+  // The service must work beside the desktop app, whichever one is open.
+  const start = async ({
+    service = "not-installed",
+    desktop = "T3 Code.exe",
+    version = "0.1.18",
+    cli = "t3",
+    open = false,
+    settings = "{}",
+  }) => {
+    const calls = [];
+    const Manager = Function(
+      "fa", "ii", "hw", "pw", "Nc", "t3Desktop", "t3Label", "si", "Oc",
+      code.slice(
+        code.indexOf("async function t3DesktopHostsEngine("),
+        code.indexOf("function li("),
+      ) + "\nreturn qf",
+    )(
+      () => "home",
+      () => cli,
+      async () => open,
+      async () => service,
+      async (_, args) => {
+        if (args[0] === "--version") return { stdout: "t3 v" + version };
+        calls.push(args[1]);
+      },
+      () => desktop,
+      (english) => english,
+      path,
+      { readFileSync: () => settings },
+    );
+    const manager = new Manager();
+    manager.probeLiveRuntime = async () => null;
+    await manager.startService({});
+    return calls;
+  };
+  const client = '{"localEnvironmentEnabled":false}';
+  assert.deepEqual(await start({}), ["install"]);
+  assert.deepEqual(await start({ version: "0.2.0" }), ["install"]);
+  assert.deepEqual(await start({ desktop: "", version: "0.1.17" }), ["install"]);
+  await assert.rejects(start({ version: "0.1.17" }), /0\.1\.18/);
+  await assert.rejects(start({ cli: "" }), /CLI/);
+  assert.deepEqual(
+    await start({ service: "installed", open: true, settings: client }),
+    ["restart"],
+  );
+  await assert.rejects(start({ service: "installed", open: true }), /Desktop/);
   console.log("All checks passed");
 })();
