@@ -6879,7 +6879,7 @@ var jM = ({
                         type: "button",
                         onClick: () => {
                           (new Ge.Notice(
-                            "Avvio servizio T3 in background\u2026",
+                            t3Label("Starting T3 Code\u2026", "Avvio di T3 Code\u2026"),
                           ),
                             e
                               .startBackgroundService()
@@ -6887,8 +6887,10 @@ var jM = ({
                         },
                         children:
                           e.getOfflineServiceState() === "installed"
-                            ? "Avvia servizio"
-                            : "Installa servizio",
+                            ? t3Label("Start service", "Avvia servizio")
+                            : t3Desktop()
+                              ? t3Label("Open T3 Code", "Apri T3 Code")
+                              : t3Label("Install service", "Installa servizio"),
                       })
                     : null,
                   (0, H.jsx)("button", {

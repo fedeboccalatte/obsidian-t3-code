@@ -275,10 +275,6 @@ var qf = class {
     if (this.serviceStartInflight) return this.serviceStartInflight;
     let n = fa(e),
       r = ii(e, n);
-    if (!r)
-      throw new Error(
-        "CLI `t3` non trovata: impossibile avviare il servizio T3.",
-      );
     return (
       (this.serviceStartInflight = (async () => {
         if (await hw()) {
@@ -287,7 +283,23 @@ var qf = class {
             "T3 Code Desktop \xE8 aperto: attendi che finisca l'avvio oppure chiudilo prima di avviare il servizio.",
           );
         }
-        let o = (await pw()) === "installed" ? "restart" : "install";
+        let o = (await pw()) === "installed" ? "restart" : "install",
+          desktop = o === "install" ? t3Desktop() : "";
+        // A login service would lock the T3 home and keep the desktop app from opening.
+        if (desktop) {
+          t3Launch(desktop);
+          if (await this.waitForRuntime(n, 3e4)) return;
+          throw new Error(
+            t3Label(
+              "T3 Code Desktop did not start its engine in time. Check the app, then retry.",
+              "T3 Code Desktop non ha avviato l'engine in tempo. Controlla l'app e riprova.",
+            ),
+          );
+        }
+        if (!r)
+          throw new Error(
+            "CLI `t3` non trovata: impossibile avviare il servizio T3.",
+          );
         this.lastServiceStartAt = Date.now();
         try {
           await Nc(r, ["service", o, "--base-dir", n], n, 6e4);

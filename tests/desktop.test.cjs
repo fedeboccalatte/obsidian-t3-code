@@ -123,5 +123,33 @@ function harness(platform, home, files, env = {}) {
   assert.equal(plugin.settings.bearerToken, "temporary");
   await api.t3Load(plugin);
   assert.equal(plugin.settings.bearerToken, "");
+  // Starting the engine must never install a login service next to the desktop app.
+  const start = async (service, desktop, cli = "t3") => {
+    const calls = [];
+    const Manager = Function(
+      "fa", "ii", "hw", "pw", "Nc", "t3Desktop", "t3Launch", "t3Label",
+      code.slice(code.indexOf("var qf = class"), code.indexOf("function li(")) +
+        "\nreturn qf",
+    )(
+      () => "home",
+      () => cli,
+      async () => false,
+      async () => service,
+      async (_, args) => calls.push(args[1]),
+      () => desktop,
+      () => calls.push("desktop"),
+      (english) => english,
+    );
+    const manager = new Manager();
+    manager.waitForRuntime = async () => ({});
+    await manager.startService({});
+    return calls;
+  };
+  assert.deepEqual(await start("not-installed", "T3 Code.exe"), ["desktop"]);
+  assert.deepEqual(await start("not-installed", "T3 Code.exe", ""), ["desktop"]);
+  assert.deepEqual(await start("unknown", "T3 Code.exe"), ["desktop"]);
+  assert.deepEqual(await start("installed", "T3 Code.exe"), ["restart"]);
+  assert.deepEqual(await start("not-installed", ""), ["install"]);
+  await assert.rejects(start("not-installed", "", ""), /CLI/);
   console.log("All checks passed");
 })();
