@@ -6888,9 +6888,7 @@ var jM = ({
                         children:
                           e.getOfflineServiceState() === "installed"
                             ? t3Label("Start service", "Avvia servizio")
-                            : t3Desktop()
-                              ? t3Label("Open T3 Code", "Apri T3 Code")
-                              : t3Label("Install service", "Installa servizio"),
+                            : t3Label("Install service", "Installa servizio"),
                       })
                     : null,
                   (0, H.jsx)("button", {

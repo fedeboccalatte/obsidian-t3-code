@@ -23,6 +23,12 @@ Credit goes to [the T3 Code team and contributors](https://github.com/pingdotgg/
 2. Open **T3** in the ribbon. Select an existing project or link the vault from the sidebar. Automatic registration is optional and off by default. Check the project name above the draft.
 3. Keep **Ask before edits** (Supervised) for new threads to request approval for edits. Existing threads retain their own permissions.
 
+## Use Obsidian and Desktop independently
+
+The T3 background service lets either app work while the other is closed. When the engine is offline, select **Install service** in the plugin. It starts when you sign in to your computer.
+
+The next time you open T3 Code Desktop (0.1.18 or newer), choose **Turn off and open**. If your projects are missing there, run `t3 pair` and add the link under **Settings → Environments**. Both apps then share the same projects and conversations.
+
 ## Ask about a note
 
 ![Review the citation in the draft, attach files if needed and send with the arrow](docs/images/citation.png)
@@ -47,7 +53,7 @@ The two subagent screenshots use sample events in a demo vault.
 
 ## Data and access
 
-The plugin can read local files, invoke the T3 CLI, open T3 Code Desktop, start an installed T3 service and connect over HTTP and WebSocket. The engine can access the selected workspace under its permissions. Prompts, citations, files and voice input may reach the engine and configured providers. A citation does not restrict workspace access. Back up your vault and check provider retention and costs.
+The plugin can read local files, invoke the T3 CLI, install or start the T3 background service and connect over HTTP and WebSocket. The engine can access the selected workspace under its permissions. Prompts, citations, files and voice input may reach the engine and configured providers. A citation does not restrict workspace access. Back up your vault and check provider retention and costs.
 
 Local sign-in requests a 24-hour session through the CLI. Tokens use Obsidian SecretStorage with a memory-only fallback. Keep data.json out of version control. Removing a stored token does not revoke a server session. Use only a trusted HTTPS endpoint for remote access.
 
@@ -58,7 +64,7 @@ Local sign-in requests a 24-hour session through the CLI. Tokens use Obsidian Se
 | Desktop missing | Start T3 manually. A nonstandard install can still work with the CLI. |
 | CLI missing | Enable the t3 command in T3 Desktop. Set **T3 CLI path** if needed. Typical paths are ~/.t3/bin/t3 on macOS and %USERPROFILE%\.t3\bin\t3.cmd on Windows. |
 | Disconnected | Start the engine, check T3 home, clear obsolete URL overrides and select **Reconnect**. |
-| "This T3 home is unavailable" when opening T3 Code Desktop | A T3 background service is using the same data. Update T3 Code to 0.1.18 or newer, or remove the service with `t3 service uninstall`. Plugin versions up to 0.1.2 could install that service even with Desktop present. |
+| "This T3 home is unavailable" when opening T3 Code Desktop | Update Desktop to 0.1.18 or newer. Older versions cannot open while the background service runs. |
 | Missing project or model | Choose a project or link the vault. Check provider sign-in in T3 Code. |
 
 ## Updates
